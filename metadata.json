@@ -1,0 +1,6 @@
+{
+  "name": "Erebus Conflict",
+  "description": "Real-time intergalactic fleet warfare RTS with Thanaric Imperial Navy and Vantex Naval Group, featuring 35 unique warships, sector control campaign, high-res procedural ships, and tactical combat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

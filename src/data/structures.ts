@@ -1,0 +1,60 @@
+import type { StructureDef } from './types';
+import { ECONOMY_CONFIG, halveCredits } from './economyConfig';
+
+export const STRUCTURES: Record<StructureDef['id'], StructureDef> = {
+  defense_station: {
+    id: 'defense_station',
+    name: 'Defense Station',
+    cost: ECONOMY_CONFIG.structures.defense_station.credits,
+    alloyCost: ECONOMY_CONFIG.structures.defense_station.alloys,
+    buildTime: ECONOMY_CONFIG.structures.defense_station.buildTime,
+    description: 'Deploys an armed orbital fortress during sector battles.',
+    incomeBonus: halveCredits(ECONOMY_CONFIG.structures.defense_station.incomeCredits),
+    alloyBonus: ECONOMY_CONFIG.structures.defense_station.incomeAlloys,
+    fleetCapBonus: ECONOMY_CONFIG.structures.defense_station.fleetCapBonus,
+    sensorBonus: ECONOMY_CONFIG.structures.defense_station.sensorBonus,
+    productionSpeedBonus: ECONOMY_CONFIG.structures.defense_station.prodSpeedBonus,
+    battleUnitId: 'defense_station',
+  },
+  orbital_shipyard: {
+    id: 'orbital_shipyard',
+    name: 'Orbital Shipyard',
+    cost: ECONOMY_CONFIG.structures.orbital_shipyard.credits,
+    alloyCost: ECONOMY_CONFIG.structures.orbital_shipyard.alloys,
+    buildTime: ECONOMY_CONFIG.structures.orbital_shipyard.buildTime,
+    description: 'Adds +10 fleet cap, unlocks 1 Capital build slot, speeds builds +25%, and enables repairs.',
+    incomeBonus: halveCredits(ECONOMY_CONFIG.structures.orbital_shipyard.incomeCredits),
+    alloyBonus: ECONOMY_CONFIG.structures.orbital_shipyard.incomeAlloys,
+    fleetCapBonus: ECONOMY_CONFIG.structures.orbital_shipyard.fleetCapBonus,
+    sensorBonus: ECONOMY_CONFIG.structures.orbital_shipyard.sensorBonus,
+    productionSpeedBonus: ECONOMY_CONFIG.structures.orbital_shipyard.prodSpeedBonus,
+  },
+  sensor_array: {
+    id: 'sensor_array',
+    name: 'Sensor Array',
+    cost: ECONOMY_CONFIG.structures.sensor_array.credits,
+    alloyCost: ECONOMY_CONFIG.structures.sensor_array.alloys,
+    buildTime: ECONOMY_CONFIG.structures.sensor_array.buildTime,
+    description: 'Reveals neighboring sectors, warns of incoming fleets, and boosts sensor range.',
+    incomeBonus: halveCredits(ECONOMY_CONFIG.structures.sensor_array.incomeCredits),
+    alloyBonus: ECONOMY_CONFIG.structures.sensor_array.incomeAlloys,
+    fleetCapBonus: ECONOMY_CONFIG.structures.sensor_array.fleetCapBonus,
+    sensorBonus: ECONOMY_CONFIG.structures.sensor_array.sensorBonus,
+    productionSpeedBonus: ECONOMY_CONFIG.structures.sensor_array.prodSpeedBonus,
+  },
+  mining_station: {
+    id: 'mining_station',
+    name: 'Mining Station',
+    cost: ECONOMY_CONFIG.structures.mining_station.credits,
+    alloyCost: ECONOMY_CONFIG.structures.mining_station.alloys,
+    buildTime: ECONOMY_CONFIG.structures.mining_station.buildTime,
+    description: `Extracts +${halveCredits(ECONOMY_CONFIG.structures.mining_station.incomeCredits)} Cr/s and +${ECONOMY_CONFIG.structures.mining_station.incomeAlloys} Alloys/s.`,
+    incomeBonus: halveCredits(ECONOMY_CONFIG.structures.mining_station.incomeCredits),
+    alloyBonus: ECONOMY_CONFIG.structures.mining_station.incomeAlloys,
+    fleetCapBonus: ECONOMY_CONFIG.structures.mining_station.fleetCapBonus,
+    sensorBonus: ECONOMY_CONFIG.structures.sensor_array.sensorBonus * 0,
+    productionSpeedBonus: ECONOMY_CONFIG.structures.mining_station.prodSpeedBonus,
+  },
+};
+
+export const STRUCTURE_LIST: StructureDef[] = Object.values(STRUCTURES);

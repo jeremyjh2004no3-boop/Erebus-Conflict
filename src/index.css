@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Chakra Petch', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --bg-void: #06090f;
+    --hud-surface: rgba(9, 14, 23, 0.88);
+    --hud-surface-strong: rgba(11, 17, 29, 0.94);
+    --hud-border: rgba(138, 166, 198, 0.22);
+    --hud-border-bright: rgba(186, 210, 238, 0.42);
+    --thanaric-primary: #d14536;
+    --thanaric-gold: #e4b44f;
+    --vantex-primary: #38bdf8;
+    --vantex-white: #dce6f2;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--bg-void);
+    font-family: var(--font-display);
+  }
+
+  .font-mono-hud {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.hud-panel {
+  background: var(--hud-surface);
+  border: 1px solid var(--hud-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.hud-panel-strong {
+  background: var(--hud-surface-strong);
+  border: 1px solid var(--hud-border-bright);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.hud-btn {
+  background: rgba(18, 26, 40, 0.85);
+  border: 1px solid rgba(138, 166, 198, 0.24);
+  color: #dbe5f1;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.hud-btn:hover:not(:disabled) {
+  background: rgba(31, 44, 66, 0.92);
+  border-color: rgba(186, 210, 238, 0.5);
+  color: #ffffff;
+}
+
+.hud-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.hud-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.hud-btn-primary-thanaric {
+  background: rgba(164, 42, 32, 0.92);
+  border: 1px solid rgba(228, 180, 79, 0.65);
+  color: #fff6e6;
+}
+
+.hud-btn-primary-thanaric:hover:not(:disabled) {
+  background: rgba(196, 54, 42, 0.96);
+  border-color: rgba(242, 200, 106, 0.9);
+}
+
+.hud-btn-primary-vantex {
+  background: rgba(14, 116, 166, 0.92);
+  border: 1px solid rgba(125, 211, 252, 0.7);
+  color: #eff9ff;
+}
+
+.hud-btn-primary-vantex:hover:not(:disabled) {
+  background: rgba(18, 138, 196, 0.96);
+  border-color: rgba(186, 230, 253, 0.95);
+}
+
+.hud-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.hud-scroll::-webkit-scrollbar-track {
+  background: rgba(8, 13, 22, 0.6);
+}
+
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: rgba(138, 166, 198, 0.35);
+}
+
+.hud-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 166, 198, 0.55);
+}

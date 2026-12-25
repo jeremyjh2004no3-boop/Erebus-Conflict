@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Gautalus System</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #02030a; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; touch-action: none; overscroll-behavior: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+  #scene canvas { display: block; width: 100% !important; height: 100% !important; }
+  .hud {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); color: rgba(220, 235, 255, .72);
+    font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
+    text-align: center; pointer-events: none; white-space: nowrap;
+    text-shadow: 0 0 18px rgba(80, 160, 255, .55);
+  }
+  .title {
+    position: fixed; top: max(26px, env(safe-area-inset-top)); left: 50%;
+    transform: translateX(-50%); color: #eaf4ff; font-weight: 300;
+    font-size: clamp(20px, 3vw, 36px); letter-spacing: .34em;
+    text-transform: uppercase; pointer-events: none;
+    text-shadow: 0 0 30px rgba(90, 170, 255, .55); white-space: nowrap;
+  }
+  .subtitle {
+    position: fixed; top: max(72px, calc(env(safe-area-inset-top) + 42px));
+    left: 50%; transform: translateX(-50%); color: rgba(150, 190, 235, .55);
+    font-size: 9px; letter-spacing: .3em; text-transform: uppercase; pointer-events: none;
+    white-space: nowrap;
+  }
+  .credit {
+    position: fixed; right: 14px; bottom: 12px; color: rgba(150, 180, 220, .38);
+    font-size: 8px; letter-spacing: .08em; pointer-events: none;
+  }
+  .status {
+    position: fixed; top: max(112px, calc(env(safe-area-inset-top) + 82px)); left: 50%;
+    transform: translateX(-50%); color: rgba(170, 205, 255, .62); font-size: 10px;
+    letter-spacing: .24em; text-transform: uppercase; pointer-events: none;
+    transition: color .4s ease; white-space: nowrap;
+  }
+  .status.alert { color: #ffb36b; text-shadow: 0 0 18px rgba(255, 120, 40, .55); }
+  .status.impact { color: #ff7952; text-shadow: 0 0 22px rgba(255, 70, 15, .7); }
+  .epoch {
+    position: fixed; top: max(134px, calc(env(safe-area-inset-top) + 104px)); left: 50%;
+    transform: translateX(-50%); color: rgba(190, 215, 240, .55); font-size: 9px;
+    letter-spacing: .22em; text-transform: uppercase; pointer-events: none;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .impact-btn {
+    position: fixed; left: 50%; bottom: max(58px, calc(env(safe-area-inset-bottom) + 48px));
+    transform: translateX(-50%); padding: 11px 20px; border: 1px solid rgba(130, 180, 255, .35);
+    border-radius: 999px; background: rgba(12, 22, 42, .64); color: #cfe4ff;
+    font-size: 10px; letter-spacing: .18em; text-transform: uppercase; cursor: pointer;
+    backdrop-filter: blur(8px); transition: border-color .2s, background .2s, opacity .2s;
+  }
+  .impact-btn:hover { border-color: rgba(255, 160, 90, .7); background: rgba(38, 24, 18, .7); }
+  .impact-btn:disabled { opacity: .45; cursor: default; }
+  .surface-panel {
+    position: fixed; left: 20px; bottom: 20px; width: 252px; padding: 16px 18px;
+    border: 1px solid rgba(130, 180, 255, .22); border-radius: 12px;
+    background: rgba(8, 14, 28, .72); backdrop-filter: blur(12px);
+    color: #d8e8ff; opacity: 0; transform: translateY(10px);
+    transition: opacity .5s ease, transform .5s ease; pointer-events: none;
+  }
+  .surface-panel.active { opacity: 1; transform: translateY(0); }
+  .surface-panel h2 {
+    font-size: 9px; font-weight: 500; letter-spacing: .26em; text-transform: uppercase;
+    color: #ffb37a; margin-bottom: 12px;
+  }
+  .surface-panel .row {
+    display: flex; justify-content: space-between; gap: 14px;
+    padding: 4px 0; border-bottom: 1px solid rgba(130, 180, 255, .08);
+    font-size: 10px; letter-spacing: .06em;
+  }
+  .surface-panel .row:last-child { border-bottom: 0; }
+  .surface-panel .row span { color: rgba(175, 200, 230, .55); }
+  .surface-panel .row b { font-weight: 500; color: #e8f2ff; text-align: right; }
+  .dossier {
+    position: fixed; top: 128px; right: 20px; width: 292px; max-height: 58vh; overflow-y: auto;
+    padding: 17px 18px; border: 1px solid rgba(130, 180, 255, .18); border-radius: 12px;
+    background: rgba(8, 14, 28, .72); backdrop-filter: blur(12px);
+    color: #d8e8ff; transition: opacity .35s ease;
+  }
+  .dossier .eyebrow { font-size: 8px; letter-spacing: .28em; text-transform: uppercase; color: #ffb37a; margin-bottom: 7px; }
+  .dossier h2 { font-size: 17px; font-weight: 400; letter-spacing: .12em; color: #eef6ff; margin-bottom: 3px; }
+  .dossier .kind { font-size: 9px; letter-spacing: .15em; text-transform: uppercase; color: rgba(160, 195, 235, .55); margin-bottom: 12px; }
+  .dossier p { font-size: 11px; line-height: 1.65; color: rgba(205, 222, 245, .78); }
+  .dossier .moons { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(130, 180, 255, .10); font-size: 10px; line-height: 1.5; color: rgba(160, 195, 235, .62); }
+  .dossier .hint { font-size: 10px; line-height: 1.5; color: rgba(160, 195, 235, .55); }
+  @media (max-width: 720px) {
+    .dossier { top: auto; right: 12px; left: 12px; width: auto; bottom: 92px; max-height: 34vh; }
+  }
+  .impact-timeline {
+    position: fixed; top: max(164px, calc(env(safe-area-inset-top) + 140px)); left: 50%;
+    transform: translateX(-50%); width: min(430px, calc(100vw - 40px)); z-index: 9;
+    opacity: 0; pointer-events: none; transition: opacity .35s ease;
+  }
+  .impact-timeline.active { opacity: 1; }
+  .timeline-head { display: flex; justify-content: space-between; margin-bottom: 6px; color: rgba(190, 215, 240, .62); font-size: 8px; letter-spacing: .18em; text-transform: uppercase; }
+  .timeline-right { display: flex; align-items: center; gap: 10px; }
+  .timeline-pause { border: 1px solid rgba(130, 180, 255, .22); border-radius: 999px; background: transparent; color: rgba(190, 215, 240, .6); font-size: 7px; letter-spacing: .14em; padding: 3px 8px; text-transform: uppercase; cursor: pointer; }
+  .timeline-pause:hover { color: #ffcf9e; border-color: rgba(255, 160, 90, .5); }
+  .timeline-track { height: 2px; background: rgba(130, 180, 255, .16); overflow: hidden; }
+  .timeline-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ffb36b, #ff6a32); transition: width .15s linear; }
+  .timeline-stages { display: flex; justify-content: space-between; margin-top: 5px; color: rgba(160, 195, 235, .34); font-size: 7px; letter-spacing: .14em; text-transform: uppercase; }
+  @media (max-width: 720px) { .impact-timeline { top: max(150px, calc(env(safe-area-inset-top) + 126px)); } }
+  .impact-flash {
+    position: fixed; inset: 0; z-index: 14; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 244, 210, .95) 0%, rgba(255, 154, 74, .62) 24%, rgba(255, 86, 28, .18) 52%, transparent 74%);
+  }
+  .lore-btn {
+    position: fixed; top: max(20px, env(safe-area-inset-top)); left: 20px; z-index: 20;
+    padding: 9px 14px; border: 1px solid rgba(130, 180, 255, .28); border-radius: 999px;
+    background: rgba(9, 16, 30, .62); color: #cfe4ff; font-size: 9px; letter-spacing: .2em;
+    text-transform: uppercase; cursor: pointer; backdrop-filter: blur(8px);
+  }
+  .lore-btn:hover { border-color: rgba(255, 160, 90, .65); }
+  .lore-modal {
+    position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(1, 3, 10, .72); backdrop-filter: blur(10px);
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .lore-modal.active { opacity: 1; pointer-events: auto; }
+  .lore-card {
+    width: min(760px, 100%); max-height: 84vh; overflow-y: auto;
+    padding: 30px 32px; border: 1px solid rgba(130, 180, 255, .22); border-radius: 16px;
+    background: rgba(7, 12, 24, .94); color: #d9e7fa;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, .55);
+  }
+  .lore-card::-webkit-scrollbar { width: 6px; }
+  .lore-card::-webkit-scrollbar-thumb { background: rgba(130, 170, 230, .26); border-radius: 6px; }
+  .lore-close {
+    float: right; width: 28px; height: 28px; border: 1px solid rgba(130, 180, 255, .22);
+    border-radius: 50%; background: transparent; color: #cfe4ff; cursor: pointer; font-size: 14px;
+  }
+  .lore-card .eyebrow { font-size: 8px; letter-spacing: .3em; text-transform: uppercase; color: #ffb37a; margin-bottom: 8px; }
+  .lore-card h1 { font-size: 26px; font-weight: 300; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; }
+  .lore-card .sub { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: rgba(160, 195, 235, .5); margin-bottom: 16px; }
+  .lore-search-wrap { margin: 0 0 20px; }
+  .lore-search {
+    width: 100%; padding: 10px 13px; border: 1px solid rgba(130, 180, 255, .20);
+    border-radius: 8px; background: rgba(3, 8, 18, .68); color: #e2efff;
+    font-size: 12px; letter-spacing: .04em; outline: none;
+  }
+  .lore-search::placeholder { color: rgba(160, 195, 235, .38); }
+  .lore-search:focus { border-color: rgba(255, 160, 90, .55); }
+  .lore-no-results { display: none; font-size: 11px; color: rgba(160, 195, 235, .55); padding: 14px 0; }
+  .lore-card h2 { font-size: 14px; font-weight: 500; letter-spacing: .08em; color: #ffcf9e; margin: 24px 0 8px; }
+  .lore-card p { font-size: 12px; line-height: 1.75; color: rgba(210, 226, 246, .8); margin-bottom: 10px; }
+  .lore-card ul { margin: 8px 0 14px 18px; }
+  .lore-card li { font-size: 12px; line-height: 1.7; color: rgba(210, 226, 246, .8); margin-bottom: 3px; }
+  .faction-card { padding: 12px 0; border-top: 1px solid rgba(130, 180, 255, .10); }
+  .faction-card b { display: block; font-size: 12px; font-weight: 500; color: #e8f2ff; letter-spacing: .06em; margin-bottom: 3px; }
+  .faction-card span { display: block; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: rgba(160, 195, 235, .48); margin-bottom: 6px; }
+  .faction-card p { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div class="impact-flash" id="impactFlash"></div>
+<div class="title">Gautalus</div>
+<div class="subtitle">Sixteen Planets · Thirty Moons · Three Belts</div>
+<div class="status" id="status">Gautalus system stable</div>
+<div class="epoch" id="epoch"></div>
+<div class="impact-timeline" id="impactTimeline">
+  <div class="timeline-head"><span id="timelineLabel">Impact sequence</span><span class="timeline-right"><button id="timelinePause" class="timeline-pause">Pause</button><span id="timelinePercent">0%</span></span></div>
+  <div class="timeline-track"><div class="timeline-fill" id="timelineFill"></div></div>
+  <div class="timeline-stages"><span>I–III</span><span>IV–V</span><span>IX–X</span><span>Remnant</span></div>
+</div>
+<button class="impact-btn" id="impactBtn">Simulate Gautalus I–III Impact</button>
+<div class="hud">Drag to rotate &nbsp;·&nbsp; Scroll to zoom</div>
+<div class="dossier" id="dossier">
+  <div class="eyebrow">Planetary dossier</div>
+  <h2 id="dossierName">Gautalus system</h2>
+  <div class="kind" id="dossierKind">Select a world</div>
+  <p class="hint" id="dossierText">Click any planet to open its file. The dossier covers composition, climate, and the history of its moons.</p>
+  <div class="moons" id="dossierMoons"></div>
+</div>
+<button class="lore-btn" id="loreBtn">Lore Archive</button>
+<div class="lore-modal" id="loreModal">
+  <div class="lore-card">
+    <button class="lore-close" id="loreClose" aria-label="Close">×</button>
+    <div class="eyebrow">Gautalus historical record</div>
+    <h1>The Long Scatter</h1>
+    <div class="sub">214 years before the current simulation</div>
+    <div class="lore-search-wrap">
+      <input class="lore-search" id="loreSearch" type="search" placeholder="Search the archive — events, factions, planets..." autocomplete="off" />
+    </div>
+
+    <div class="lore-section">
+    <p>A rogue sub-brown dwarf cataloged as <b>Gautalus-9P</b> passed through the outer system on a hyperbolic trajectory. It never entered a stable orbit, but its gravity tore through the Kuiper belt and scattered thousands of icy bodies inward over a 47-year crisis.</p>
+
+    <h2>Effects on the system</h2>
+    <ul>
+      <li>The outer belt stopped being a smooth ring and developed the broad gaps still visible today.</li>
+      <li>Gautalus XVI’s moons were heavily cratered by a centuries-long bombardment.</li>
+      <li>Gautalus XVa became cryovolcanically active after tidal stresses fractured its ice shell.</li>
+      <li>Dust from the scattered belt dimmed Gautalus III for nearly two decades, cooling its northern oceans and contracting its biosphere toward the equator.</li>
+    </ul>
+
+    </div>
+    <div class="lore-section">
+    <h2>The Water Wars</h2>
+    <p>As ice became scarce in the inner system, orbital settlements around Gautalus V, VI, and XIV fought over the remaining stable water reservoirs. The conflict lasted 29 years and became known as the <b>Water Wars</b>.</p>
+    <p>The fighting ended with the <b>Treaty of the Sixth Ring</b>, which set aside the ring system of Gautalus VI as neutral ground. The treaty also banned deliberate orbit-changing weapons after the moon Gautalus VIb was nearly pulled out of resonance.</p>
+
+    </div>
+    <div class="lore-section faction-section">
+    <h2>Surviving treaty factions</h2>
+    <div class="faction-card">
+      <b>Sixth Ring Compact</b>
+      <span>Gautalus VI ring system · Neutral authority</span>
+      <p>Operates the shepherd stations on Gautalus VIa and VIb and controls transit through the ring gaps. It is the treaty’s legal guardian, but its patrol fleet is old and depends on contributions from the other signatories.</p>
+    </div>
+    <div class="faction-card">
+      <b>Inner Water Authority</b>
+      <span>Gautalus V and moon Vb · Water extraction</span>
+      <p>Controls the largest deep-water extraction network in the system. It was the principal aggressor in the Water Wars, and the treaty permanently limits its fleet size. It now argues that Long Scatter ice shortages justify reopening the water quotas.</p>
+    </div>
+    <div class="faction-card">
+      <b>Outer Ice League</b>
+      <span>Outer belt and Gautalus XIV–XVI · Ice prospectors</span>
+      <p>Began as a coalition of prospectors working the scattered outer belt. It now represents settlements around Gautalus XIV, XV, and XVI, where ice is still relatively abundant. Its member habitats disagree over how much water to sell inward.</p>
+    </div>
+    <div class="faction-card">
+      <b>Iron Assembly</b>
+      <span>Gautalus X orbital yards · Treaty inspection</span>
+      <p>Grew from the shipyards of Gautalus X. It built weapons during the Water Wars, then reinvented itself as the treaty’s inspection authority. It enforces the ban on orbit-changing weapons and sells monitoring hardware to the Compact.</p>
+    </div>
+    <div class="faction-card">
+      <b>Third World Biosphere Council</b>
+      <span>Gautalus III · Observer</span>
+      <p>Represents the coastal states of Gautalus III. It has no war fleet and holds only observer status, but its warnings about impact winters and dust loading carry moral weight. It first documented the Long Scatter’s cooling effects.</p>
+    </div>
+    </div>
+    <div class="lore-no-results" id="loreNoResults">No archive entries match that search.</div>
+  </div>
+</div>
+<div class="credit">Surface maps: Solar System Scope / NASA · CC BY 4.0</div>
+<div class="surface-panel" id="surfacePanel">
+  <h2>Surface Analysis</h2>
+  <div class="row"><span>Designation</span><b>Gautalus IX+X</b></div>
+  <div class="row"><span>Origin</span><b>Gautalus IX/X merger</b></div>
+  <div class="row"><span>Class</span><b>Post-impact terrestrial</b></div>
+  <div class="row"><span>Radius</span><b>1.12 R⊕</b></div>
+  <div class="row"><span>Crust</span><b>Cooling basalt</b></div>
+  <div class="row"><span>Atmosphere</span><b>Thin outgassing</b></div>
+  <div class="row"><span>Surface age</span><b>365 days</b></div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const container = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({
+  antialias: false,
+  alpha: false,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.35;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
+camera.position.set(0, 32, 82);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.7;
+controls.minDistance = 6;
+controls.maxDistance = 140;
+controls.enablePan = false;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.32, 0.45, 0.88
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+function makeStars(count, spread) {
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const r = spread * (0.35 + Math.random() * 0.65);
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.cos(phi);
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xbfd8ff, size: 0.035, sizeAttenuation: true,
+    transparent: true, opacity: 0.88, depthWrite: false
+  });
+  return new THREE.Points(geo, mat);
+}
+scene.add(makeStars(3600, 140));
+scene.add(makeStars(500, 50));
+
+scene.add(new THREE.HemisphereLight(0xb8c8ff, 0x1b2030, 1.4));
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const sunLight = new THREE.PointLight(0xfff1d8, 12, 0, 0);
+scene.add(sunLight);
+
+/* ---------- Sun ---------- */
+const sunGroup = new THREE.Group();
+scene.add(sunGroup);
+
+const sunMat = new THREE.ShaderMaterial({
+  vertexShader: `
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    void main(){
+      vNormal = normalize(mat3(modelMatrix) * normal);
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    void main(){
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      float facing = max(dot(N, V), 0.0);
+      float rim = pow(1.0 - facing, 1.7);
+      vec3 color = mix(vec3(1.0, 0.44, 0.06), vec3(1.0, 0.93, 0.64), pow(facing, 0.5));
+      color += vec3(1.0, 0.55, 0.10) * rim * 0.85;
+      gl_FragColor = vec4(color * 1.7, 1.0);
+    }
+  `
+});
+const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.35, 40, 40), sunMat);
+sunGroup.add(sunMesh);
+
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = glowCanvas.height = 256;
+const glowCtx = glowCanvas.getContext('2d');
+const glowGrad = glowCtx.createRadialGradient(128, 128, 18, 128, 128, 128);
+glowGrad.addColorStop(0, 'rgba(255,238,180,1.0)');
+glowGrad.addColorStop(0.18, 'rgba(255,185,65,0.68)');
+glowGrad.addColorStop(0.48, 'rgba(255,110,20,0.20)');
+glowGrad.addColorStop(1, 'rgba(255,80,0,0)');
+glowCtx.fillStyle = glowGrad;
+glowCtx.fillRect(0, 0, 256, 256);
+
+const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: new THREE.CanvasTexture(glowCanvas),
+  blending: THREE.AdditiveBlending,
+  transparent: true,
+  depthWrite: false
+}));
+sunGlow.scale.set(7.2, 7.2, 1);
+sunGroup.add(sunGlow);
+
+/* ---------- Texture loading: GitHub raw, CORS enabled ---------- */
+const BASE = 'https://raw.githubusercontent.com/Sanghel/solar-system-3d/develop/public/textures/';
+const loader = new THREE.TextureLoader();
+loader.setCrossOrigin('anonymous');
+
+function loadTexture(file) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      BASE + file,
+      t => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        t.wrapS = THREE.RepeatWrapping;
+        t.needsUpdate = true;
+        resolve(t);
+      },
+      undefined,
+      reject
+    );
+  });
+}
+
+function loadDetail(url) {
+  return new Promise((resolve, reject) => {
+    loader.load(url, t => {
+      t.colorSpace = THREE.NoColorSpace;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      resolve(t);
+    }, undefined, reject);
+  });
+}
+
+/* ---------- Fictional worlds ---------- */
+const worlds = [
+  { name: 'I',  radius: 0.33, orbit: 4.3,  speed: 0.31,  spin: 0.10,  tilt: 0.001, file: 'mercury.jpg', tint: 0xffb27a, aura: 0xff7a42, trail: 0xff9e62, bump: 0.012 },
+  { name: 'II',  radius: 0.52, orbit: 5.5,  speed: 0.23,  spin: 0.05,  tilt: 0.05,  file: 'venus.jpg',   tint: 0xffd37a, aura: 0xffb84a, trail: 0xffd36a },
+  { name: 'III', radius: 0.68, orbit: 6.9,  speed: 0.17,  spin: 0.42,  tilt: 0.23,  file: 'earth.jpg',   tint: 0x73ffd4, aura: 0x40ffc0, trail: 0x5fffa8, earth: true },
+  { name: 'IV',  radius: 0.45, orbit: 8.3,  speed: 0.14,  spin: 0.40,  tilt: 0.11,  file: 'mars.jpg',    tint: 0xff8a72, aura: 0xff5a42, trail: 0xff7a5c, bump: 0.015 },
+  { name: 'V',   radius: 1.42, orbit: 10.6, speed: 0.085, spin: 0.75,  tilt: 0.05,  file: 'jupiter.jpg', tint: 0xc9a8ff, aura: 0xb58cff, trail: 0xb18cff, ring: true, ringColor: 0xcaa8ff, ringOpacity: 0.22, storm: 0xffa6e8 },
+  { name: 'VI', radius: 1.15, orbit: 13.1, speed: 0.063, spin: 0.62,  tilt: 0.27,  file: 'saturn.jpg',  tint: 0x8fffe8, aura: 0x6fffe0, trail: 0x71f2df, ring: true, ringColor: 0x9ffff0, ringOpacity: 0.48 },
+  { name: 'VII', radius: 0.88, orbit: 15.5, speed: 0.048, spin: -0.35, tilt: 0.43,  file: 'uranus.jpg',  tint: 0x9fe8ff, aura: 0x6fd8ff, trail: 0x77d9ff },
+  { name: 'VIII',   radius: 0.84, orbit: 17.8, speed: 0.037, spin: 0.38,  tilt: 0.32,  file: 'neptune.jpg', tint: 0x8c9dff, aura: 0x6f7fff, trail: 0x7f9bff },
+  { name: 'IX',  radius: 0.92, orbit: 20.4, speed: 0.028, spin: 0.32,  tilt: 0.38,  file: 'uranus.jpg',  tint: 0xd6b3ff, aura: 0xc090ff, trail: 0xc9a8ff, ring: true, ringColor: 0xc8b6ff, ringOpacity: 0.20 },
+  { name: 'X',   radius: 0.56, orbit: 22.8, speed: 0.022, spin: 0.26,  tilt: 0.05,  file: 'mars.jpg',    tint: 0xa8b8c8, aura: 0x7a9ab8, trail: 0x9ab8d8, bump: 0.014 },
+  { name: 'XI',   radius: 1.28, orbit: 25.2, speed: 0.017, spin: 0.58,  tilt: 0.12,  file: 'jupiter.jpg', tint: 0x8dffc2, aura: 0x5fffb0, trail: 0x6fffc0, storm: 0x9fffe0 },
+  { name: 'XII',     radius: 0.78, orbit: 28.0, speed: 0.013, spin: 0.34,  tilt: 0.25,  file: 'neptune.jpg', tint: 0xff8fd0, aura: 0xff5fbf, trail: 0xff72c8 },
+  { name: 'XIII', radius: 0.72, orbit: 31.4, speed: 0.0110, spin: 0.45,  tilt: 0.19, file: 'earth.jpg',   tint: 0xb8ecff, aura: 0x8fd8ff, trail: 0xa8d8ff, earth: true },
+  { name: 'XIV',  radius: 1.55, orbit: 35.0, speed: 0.0090, spin: 0.52,  tilt: 0.08, file: 'jupiter.jpg', tint: 0xffb8e8, aura: 0xff8fd8, trail: 0xff9ad8, ring: true, ringColor: 0xffaad8, ringOpacity: 0.46, storm: 0xffb0e0 },
+  { name: 'XV',   radius: 1.02, orbit: 38.8, speed: 0.0072, spin: -0.25, tilt: 0.36, file: 'uranus.jpg',  tint: 0x78ffe0, aura: 0x4fffd0, trail: 0x6fffd0, ring: true, ringColor: 0x8fffe0, ringOpacity: 0.22 },
+  { name: 'XVI',  radius: 0.82, orbit: 42.8, speed: 0.0056, spin: 0.30,  tilt: 0.22, file: 'neptune.jpg', tint: 0xc4a6ff, aura: 0x9c7aff, trail: 0x9c8cff }
+];
+
+const orbitMat = new THREE.MeshBasicMaterial({
+  color: 0x7eb4ff, transparent: true, opacity: 0.14,
+  side: THREE.DoubleSide, depthWrite: false
+});
+for (const w of worlds) {
+  const ring = new THREE.Mesh(new THREE.RingGeometry(w.orbit - 0.006, w.orbit + 0.006, 128), orbitMat);
+  ring.rotation.x = -Math.PI / 2;
+  scene.add(ring);
+}
+
+const bodies = [];
+
+for (const cfg of worlds) {
+  const group = new THREE.Group();
+
+  const material = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(cfg.tint),
+    roughness: 0.86,
+    metalness: 0.0,
+    emissive: new THREE.Color(cfg.tint),
+    emissiveIntensity: 0.22
+  });
+
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(cfg.radius, 64, 64), material);
+  mesh.rotation.z = cfg.tilt;
+  group.add(mesh);
+
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map,
+    color: cfg.aura || cfg.tint,
+    transparent: true,
+    opacity: 0.18,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  halo.scale.setScalar(cfg.radius * 4.4);
+  halo.position.set(0, 0, 0);
+  group.add(halo);
+
+  if (cfg.ring) {
+    const ringColor = cfg.ringColor || 0xa8e6df;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(cfg.radius * 1.45, cfg.radius * 2.35, 128),
+      new THREE.MeshBasicMaterial({
+        color: ringColor, transparent: true, opacity: cfg.ringOpacity || 0.35,
+        side: THREE.DoubleSide, depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.rotation.z = cfg.tilt;
+    group.add(ring);
+
+    const ringOuter = new THREE.Mesh(
+      new THREE.RingGeometry(cfg.radius * 2.45, cfg.radius * 2.72, 128),
+      new THREE.MeshBasicMaterial({
+        color: ringColor, transparent: true, opacity: (cfg.ringOpacity || 0.35) * 0.42,
+        side: THREE.DoubleSide, depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    ringOuter.rotation.x = -Math.PI / 2;
+    ringOuter.rotation.z = cfg.tilt;
+    group.add(ringOuter);
+  }
+
+  if (cfg.storm) {
+    const storm = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: sunGlow.material.map,
+      color: cfg.storm,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    storm.scale.set(cfg.radius * 0.62, cfg.radius * 0.34, 1);
+    storm.position.set(cfg.radius * 0.58, cfg.radius * 0.30, cfg.radius * 0.58);
+    mesh.add(storm);
+  }
+
+  group.rotation.y = Math.random() * Math.PI * 2;
+  scene.add(group);
+  mesh.userData.bodyName = cfg.name;
+  bodies.push({
+    cfg, group, mesh, angle: Math.random() * Math.PI * 2,
+    orbitA: cfg.orbit, ecc: 0, inc: 0, speedFactor: 1
+  });
+
+  loadTexture(cfg.file).then(texture => {
+    material.map = texture;
+    material.emissiveMap = texture;
+    material.emissive.set(cfg.aura || cfg.tint);
+    material.emissiveIntensity = 0.16;
+    if (cfg.bump) {
+      material.bumpMap = texture;
+      material.bumpScale = cfg.bump;
+    }
+    material.needsUpdate = true;
+  }).catch(err => {
+    console.warn('Map failed for ' + cfg.name + '; using tinted fallback.', err);
+  });
+
+  if (cfg.earth) {
+    loadDetail('https://threejs.org/examples/textures/planets/earth_normal_2048.jpg').then(normal => {
+      material.normalMap = normal;
+      material.normalScale.set(0.55, 0.55);
+      material.needsUpdate = true;
+    }).catch(() => {});
+    loadDetail('https://threejs.org/examples/textures/planets/earth_specular_2048.jpg').then(specular => {
+      material.roughnessMap = specular;
+      material.roughness = 0.7;
+      material.needsUpdate = true;
+    }).catch(() => {});
+  }
+}
+
+/* ---------- Unique moons ---------- */
+const moonData = {
+  I: [
+    { name: 'Gautalus Ia', radius: 0.065, orbit: 0.58, speed: 2.2, inc: 0.12, color: 0x8c7a68 }
+  ],
+  II: [
+    { name: 'Gautalus IIa', radius: 0.08, orbit: 0.78, speed: 1.7, inc: 0.08, color: 0xd9b57c }
+  ],
+  III: [
+    { name: 'Gautalus IIIa', radius: 0.095, orbit: 0.92, speed: 1.45, inc: 0.18, color: 0xd8e2e8 },
+    { name: 'Gautalus IIIb', radius: 0.07, orbit: 1.22, speed: 1.02, inc: 0.33, color: 0x7fb8c8 }
+  ],
+  IV: [
+    { name: 'Gautalus IVa', radius: 0.055, orbit: 0.66, speed: 2.0, inc: 0.22, color: 0xb87858 },
+    { name: 'Gautalus IVb', radius: 0.045, orbit: 0.9, speed: 1.35, inc: 0.41, color: 0x6d625b }
+  ],
+  V: [
+    { name: 'Gautalus Va', radius: 0.11, orbit: 2.0, speed: 1.15, inc: 0.03, color: 0xffb46e },
+    { name: 'Gautalus Vb', radius: 0.09, orbit: 2.35, speed: 0.9, inc: 0.12, color: 0xbfe6ff },
+    { name: 'Gautalus Vc', radius: 0.13, orbit: 2.75, speed: 0.68, inc: 0.24, color: 0xb8a890 }
+  ],
+  VI: [
+    { name: 'Gautalus VIa', radius: 0.09, orbit: 1.82, speed: 1.28, inc: 0.16, color: 0xcfe6df },
+    { name: 'Gautalus VIb', radius: 0.065, orbit: 2.1, speed: 0.94, inc: 0.31, color: 0x9cc8c4 }
+  ],
+  VII: [
+    { name: 'Gautalus VIIa', radius: 0.075, orbit: 1.38, speed: 1.5, inc: 0.38, color: 0xc8f0ff }
+  ],
+  VIII: [
+    { name: 'Gautalus VIIIa', radius: 0.08, orbit: 1.32, speed: 1.6, inc: 0.21, color: 0x7187b8 },
+    { name: 'Gautalus VIIIb', radius: 0.06, orbit: 1.62, speed: 1.1, inc: 0.47, color: 0xa8bce8 }
+  ],
+  IX: [
+    { name: 'Gautalus IXa', radius: 0.08, orbit: 1.5, speed: 1.4, inc: 0.35, color: 0xc9d8ff },
+    { name: 'Gautalus IXb', radius: 0.06, orbit: 1.85, speed: 0.95, inc: 0.12, color: 0x9fb0d8 }
+  ],
+  X: [
+    { name: 'Gautalus Xa', radius: 0.05, orbit: 0.86, speed: 2.0, inc: 0.25, color: 0x8f7d72 }
+  ],
+  XI: [
+    { name: 'Gautalus XIa', radius: 0.09, orbit: 1.9, speed: 1.2, inc: 0.19, color: 0x8fcfa8 },
+    { name: 'Gautalus XIb', radius: 0.075, orbit: 2.2, speed: 0.88, inc: 0.34, color: 0xb7e0b0 },
+    { name: 'Gautalus XIc', radius: 0.065, orbit: 2.48, speed: 0.62, inc: 0.07, color: 0x899a86 }
+  ],
+  XII: [
+    { name: 'Gautalus XIIa', radius: 0.07, orbit: 1.28, speed: 1.32, inc: 0.28, color: 0xc889b8 },
+    { name: 'Gautalus XIIb', radius: 0.055, orbit: 1.58, speed: 0.9, inc: 0.15, color: 0x8f6f9a }
+  ],
+  XIII: [
+    { name: 'Gautalus XIIIa', radius: 0.085, orbit: 1.35, speed: 1.2, inc: 0.16, color: 0xd8e8ff },
+    { name: 'Gautalus XIIIb', radius: 0.06, orbit: 1.7, speed: 0.82, inc: 0.37, color: 0x9fd8e8 }
+  ],
+  XIV: [
+    { name: 'Gautalus XIVa', radius: 0.105, orbit: 2.1, speed: 1.1, inc: 0.05, color: 0xffd0e0 },
+    { name: 'Gautalus XIVb', radius: 0.09, orbit: 2.45, speed: 0.86, inc: 0.18, color: 0xe8b8d8 },
+    { name: 'Gautalus XIVc', radius: 0.07, orbit: 2.8, speed: 0.64, inc: 0.31, color: 0xc8a8d8 }
+  ],
+  XV: [
+    { name: 'Gautalus XVa', radius: 0.08, orbit: 1.55, speed: 1.35, inc: 0.34, color: 0x9fffe0 }
+  ],
+  XVI: [
+    { name: 'Gautalus XVIa', radius: 0.075, orbit: 1.42, speed: 1.25, inc: 0.24, color: 0xb8a8ff },
+    { name: 'Gautalus XVIb', radius: 0.06, orbit: 1.78, speed: 0.92, inc: 0.42, color: 0x8c7cd8 }
+  ]
+};
+
+for (const b of bodies) {
+  const list = moonData[b.cfg.name] || [];
+  const system = new THREE.Group();
+  b.moons = [];
+  b.moonSystem = system;
+
+  for (const m of list) {
+    const material = new THREE.MeshStandardMaterial({
+      color: m.color,
+      roughness: 0.96,
+      metalness: 0.0,
+      emissive: m.color,
+      emissiveIntensity: 0.08
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(m.radius, 16, 16), material);
+    mesh.position.set(m.orbit, 0, 0);
+    system.add(mesh);
+    b.moons.push({ mesh, angle: Math.random() * Math.PI * 2, ...m });
+  }
+
+  system.position.copy(b.group.position);
+  scene.add(system);
+}
+
+/* ---------- Asteroid and ice belts ---------- */
+function createBelt(count, radius, width, thickness, color, size, speed) {
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = radius + (Math.random() - 0.5) * width;
+    positions[i * 3] = Math.cos(angle) * r;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * thickness;
+    positions[i * 3 + 2] = Math.sin(angle) * r;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color, size, transparent: true, opacity: 0.72,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+  });
+  const points = new THREE.Points(geo, mat);
+  points.userData.speed = speed;
+  scene.add(points);
+  return points;
+}
+
+const belts = [
+  createBelt(1500, 9.45, 0.58, 0.13, 0xa89880, 0.045, 0.055),
+  createBelt(1900, 29.75, 1.10, 0.30, 0x8fa0c8, 0.050, 0.032),
+  createBelt(2800, 47.20, 3.40, 0.90, 0x7888b0, 0.055, 0.016)
+];
+
+/* ---------- Orbital trails ---------- */
+const TRAIL_SAMPLES = 40;
+
+for (const b of bodies) {
+  const positions = new Float32Array(TRAIL_SAMPLES * 3);
+  const colors = new Float32Array(TRAIL_SAMPLES * 3);
+  const baseColor = new THREE.Color(b.cfg.trail);
+
+  for (let i = 0; i < TRAIL_SAMPLES; i++) {
+    const t = i / (TRAIL_SAMPLES - 1);
+    const fade = t * t * 0.95;
+    colors[i * 3] = baseColor.r * fade;
+    colors[i * 3 + 1] = baseColor.g * fade;
+    colors[i * 3 + 2] = baseColor.b * fade;
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const material = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+
+  const line = new THREE.Line(geometry, material);
+  line.frustumCulled = false;
+  line.renderOrder = 2;
+  scene.add(line);
+
+  b.trail = {
+    geometry,
+    positions,
+    line,
+    span: 0.32 + b.cfg.speed * 1.15
+  };
+}
+
+/* ---------- Planets b and d collision simulation ---------- */
+const aethon = bodies.find(b => b.cfg.name === 'I');
+const verdant = bodies.find(b => b.cfg.name === 'III');
+const statusEl = document.getElementById('status');
+const epochEl = document.getElementById('epoch');
+const surfacePanel = document.getElementById('surfacePanel');
+const impactBtn = document.getElementById('impactBtn');
+const timelineEl = document.getElementById('impactTimeline');
+const timelineFill = document.getElementById('timelineFill');
+const timelineLabel = document.getElementById('timelineLabel');
+const timelinePercent = document.getElementById('timelinePercent');
+const timelinePause = document.getElementById('timelinePause');
+let paused = false;
+timelinePause.addEventListener('click', () => {
+  paused = !paused;
+  timelinePause.textContent = paused ? 'Play' : 'Pause';
+});
+
+const impact = {
+  phase: 'idle',
+  start: 0,
+  explodeTime: 0,
+  curve: null,
+  debris: null,
+  shock: null,
+  flash: null,
+  light: null,
+  remnant: null,
+  aftermath: false,
+  aftermathStart: 0,
+  aftermathReported: false,
+  secondPhase: 'idle',
+  secondStart: 0,
+  secondCurve: null,
+  secondBurst: null,
+  secondShock: null,
+  secondFlash: null,
+  secondLight: null,
+  field: null,
+  fieldNotified: false,
+  replayReady: false,
+  thirdPhase: 'idle',
+  thirdStart: 0,
+  thirdCurve: null,
+  thirdBurst: null,
+  thirdShock: null,
+  thirdFlash: null,
+  thirdLight: null,
+  thirdRemnant: null,
+  fragments: [],
+  clouds: [],
+  flashEl: document.getElementById('impactFlash'),
+  slowUntil: 0,
+  shakeUntil: 0,
+  shakeMag: 0,
+  fovUntil: 0,
+  baseFov: 55,
+  gasScar: null,
+  accretionDisk: null,
+  cameraStartPos: null,
+  cameraStartTarget: null,
+  cameraEndPos: null,
+  cameraEndTarget: null,
+  yearTracking: false,
+  yearStart: 0,
+  yearDone: false,
+  remnantAngle: 0,
+  remnantRadius: 0,
+  remnantGlow: null,
+  cameraOffset: null,
+  inspect: false,
+  inspectStart: 0,
+  inspectStartAngle: 0,
+  inspectAt: 0
+};
+
+function updateImpactTimeline() {
+  if (impact.phase === 'idle') {
+    timelineEl.classList.remove('active');
+    return;
+  }
+
+  timelineEl.classList.add('active');
+  let progress = 0;
+  let label = 'I–III · fragmentation';
+
+  if (impact.phase === 'approach') {
+    progress = Math.min(16, ((elapsed - impact.start) / 2.0) * 16);
+  } else {
+    progress = 16;
+  }
+
+  if (impact.phase === 'exploded') {
+    progress = 16 + Math.min(18, ((elapsed - impact.explodeTime) / 9) * 18);
+  }
+
+  if (impact.secondPhase === 'approach') {
+    progress = 34 + Math.min(14, ((elapsed - impact.secondStart) / 1.8) * 14);
+    label = 'IV–V · gas giant impact';
+  } else if (impact.secondPhase === 'exploded') {
+    progress = 48 + Math.min(18, ((elapsed - impact.secondStart - 1.8) / 8) * 18);
+    label = 'IV–V · plume and scar';
+  }
+
+  if (impact.thirdPhase === 'approach') {
+    progress = 66 + Math.min(15, ((elapsed - impact.thirdStart) / 2.4) * 15);
+    label = 'IX–X · terminal collision';
+  } else if (impact.thirdPhase === 'exploded') {
+    const tail = Math.min(19, ((elapsed - impact.thirdStart - 2.4) / 32) * 19);
+    progress = 81 + tail;
+    label = impact.yearTracking ? 'IX+X · accretion and cooling' : 'IX–X · remnant formation';
+  }
+
+  const pct = Math.max(0, Math.min(100, progress));
+  timelineFill.style.width = pct.toFixed(1) + '%';
+  timelineLabel.textContent = label;
+  timelinePercent.textContent = Math.round(pct) + '%';
+}
+
+function beginImpact() {
+  if (impact.phase !== 'idle' || !aethon || !verdant) return;
+
+  impact.phase = 'approach';
+  impact.start = elapsed;
+  aethon.frozen = true;
+  verdant.frozen = true;
+  aethon.trail.line.visible = false;
+  verdant.trail.line.visible = false;
+
+  const start = aethon.group.position.clone();
+  const target = verdant.group.position.clone();
+  const mid = start.clone().lerp(target, 0.5);
+  mid.y = 1.15 + start.distanceTo(target) * 0.15;
+  impact.curve = new THREE.QuadraticBezierCurve3(start, mid, target);
+
+  statusEl.textContent = 'Gautalus I destabilized — impact course';
+  statusEl.className = 'status alert';
+  impactBtn.disabled = true;
+  impactBtn.textContent = 'Impact in progress';
+}
+
+function triggerImpactFlash(strength = 0.92) {
+  const el = impact.flashEl;
+  el.style.transition = 'none';
+  el.style.opacity = String(strength);
+  void el.offsetWidth;
+  el.style.transition = 'opacity 1.35s ease-out';
+  el.style.opacity = '0';
+
+  impact.slowUntil = elapsed + 0.55;
+  impact.shakeUntil = elapsed + 0.62;
+  impact.shakeMag = 0.075;
+  impact.fovUntil = elapsed + 0.55;
+}
+
+const fragmentGeo = new THREE.IcosahedronGeometry(1, 1);
+const fragmentDummy = new THREE.Object3D();
+const fragmentQuat = new THREE.Quaternion();
+
+function spawnFragments(center, palette, count, spread) {
+  const material = new THREE.MeshStandardMaterial({
+    roughness: 0.94,
+    metalness: 0.03,
+    emissive: 0x2a0a03,
+    emissiveIntensity: 0.52,
+    flatShading: true,
+    transparent: true,
+    opacity: 1
+  });
+
+  const mesh = new THREE.InstancedMesh(fragmentGeo, material, count);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const items = [];
+
+  for (let i = 0; i < count; i++) {
+    const dir = new THREE.Vector3(
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1
+    ).normalize();
+
+    const size = 0.028 + Math.pow(Math.random(), 1.7) * 0.13;
+    const pos = center.clone().addScaledVector(dir, Math.random() * 0.36);
+    const vel = dir.clone().multiplyScalar((2.0 + Math.pow(Math.random(), 1.5) * 5.8) * spread);
+    vel.y += (Math.random() - 0.45) * 0.55;
+
+    const scale = new THREE.Vector3(
+      size * (0.65 + Math.random() * 0.7),
+      size * (0.75 + Math.random() * 0.65),
+      size * (0.65 + Math.random() * 0.7)
+    );
+
+    const quat = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2,
+      Math.random() * Math.PI * 2
+    ));
+    const rotAxis = new THREE.Vector3(
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1
+    ).normalize();
+    const rotSpeed = 0.4 + Math.random() * 3.4;
+
+    fragmentDummy.position.copy(pos);
+    fragmentDummy.quaternion.copy(quat);
+    fragmentDummy.scale.copy(scale);
+    fragmentDummy.updateMatrix();
+    mesh.setMatrixAt(i, fragmentDummy.matrix);
+    const fragmentColor = new THREE.Color(palette[Math.floor(Math.random() * palette.length)]);
+    fragmentColor.multiplyScalar(0.82 + Math.random() * 0.30);
+    mesh.setColorAt(i, fragmentColor);
+
+    items.push({ pos, vel, scale, quat, rotAxis, rotSpeed });
+  }
+
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  impact.fragments.push({ mesh, items, age: 0, maxAge: 19 });
+}
+
+function updateFragments(dt) {
+  for (let f = impact.fragments.length - 1; f >= 0; f--) {
+    const set = impact.fragments[f];
+    set.age += dt;
+
+    for (let i = 0; i < set.items.length; i++) {
+      const item = set.items[i];
+      item.pos.addScaledVector(item.vel, dt);
+      item.vel.multiplyScalar(1 - dt * 0.11);
+      item.vel.y -= dt * 0.018;
+
+      fragmentQuat.setFromAxisAngle(item.rotAxis, item.rotSpeed * dt);
+      item.quat.multiply(fragmentQuat);
+
+      fragmentDummy.position.copy(item.pos);
+      fragmentDummy.quaternion.copy(item.quat);
+      fragmentDummy.scale.copy(item.scale);
+      fragmentDummy.updateMatrix();
+      set.mesh.setMatrixAt(i, fragmentDummy.matrix);
+    }
+
+    set.mesh.instanceMatrix.needsUpdate = true;
+    const fadeStart = set.maxAge - 5;
+    set.mesh.material.opacity = set.age > fadeStart
+      ? Math.max(0, 1 - (set.age - fadeStart) / 5)
+      : 1;
+
+    if (set.age > set.maxAge) {
+      scene.remove(set.mesh);
+      set.mesh.material.dispose();
+      impact.fragments.splice(f, 1);
+    }
+  }
+}
+
+function spawnVaporCloud(center, color, count, spread, rise) {
+  const material = new THREE.SpriteMaterial({
+    map: sunGlow.material.map,
+    color,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false,
+    blending: THREE.NormalBlending
+  });
+
+  const group = new THREE.Group();
+  group.position.copy(center);
+  const puffs = [];
+
+  for (let i = 0; i < count; i++) {
+    const sprite = new THREE.Sprite(material);
+    const dir = new THREE.Vector3(
+      Math.random() * 2 - 1,
+      Math.random() * 1.2,
+      Math.random() * 2 - 1
+    ).normalize();
+    const base = 0.45 + Math.random() * 0.85;
+    sprite.position.copy(dir).multiplyScalar(Math.random() * 0.35);
+    sprite.scale.setScalar(base);
+    group.add(sprite);
+    puffs.push({
+      sprite,
+      base,
+      vel: dir.multiplyScalar((0.6 + Math.random() * 1.4) * spread).add(new THREE.Vector3(0, rise, 0))
+    });
+  }
+
+  scene.add(group);
+  impact.clouds.push({ group, puffs, material, age: 0, maxAge: 6.5 });
+}
+
+function spawnGasGiantScar(point) {
+  const scar = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map,
+    color: 0x2b0f08,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false
+  }));
+  scar.position.copy(point);
+  scar.scale.set(2.5, 1.25, 1);
+  scene.add(scar);
+
+  const hot = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map,
+    color: 0xff8a3c,
+    transparent: true,
+    opacity: 0.88,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }));
+  hot.position.copy(point);
+  hot.scale.set(1.1, 0.62, 1);
+  scene.add(hot);
+
+  impact.gasScar = { scar, hot, age: 0 };
+}
+
+function spawnAccretionDisk(point) {
+  const group = new THREE.Group();
+  group.position.copy(point);
+  const material = new THREE.MeshBasicMaterial({
+    color: 0xff7c35,
+    transparent: true,
+    opacity: 0.32,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const disk = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.55, 96, 1), material);
+  disk.rotation.x = -Math.PI / 2;
+  group.add(disk);
+  scene.add(group);
+  impact.accretionDisk = { group, disk, material, age: 0 };
+}
+
+function updateImpactEffects(dt) {
+  for (let i = impact.clouds.length - 1; i >= 0; i--) {
+    const cloud = impact.clouds[i];
+    cloud.age += dt;
+    const t = cloud.age / cloud.maxAge;
+    cloud.material.opacity = Math.max(0, 0.18 * (1 - t));
+
+    for (const puff of cloud.puffs) {
+      puff.sprite.position.addScaledVector(puff.vel, dt);
+      puff.vel.multiplyScalar(1 - dt * 0.22);
+      puff.sprite.scale.setScalar(puff.base + cloud.age * 0.22);
+    }
+
+    if (cloud.age > cloud.maxAge) {
+      scene.remove(cloud.group);
+      cloud.material.dispose();
+      impact.clouds.splice(i, 1);
+    }
+  }
+
+  if (impact.gasScar) {
+    impact.gasScar.age += dt;
+    const t = impact.gasScar.age;
+    impact.gasScar.hot.material.opacity = Math.max(0, 0.88 * (1 - t / 7));
+    impact.gasScar.scar.material.opacity = 0.82 * Math.max(0, 1 - t / 30);
+    impact.gasScar.hot.scale.setScalar(1.1 + t * 0.10);
+    impact.gasScar.hot.scale.y = (0.62 + t * 0.13);
+  }
+
+  if (impact.accretionDisk) {
+    impact.accretionDisk.age += dt;
+    impact.accretionDisk.group.position.copy(impact.thirdRemnant.position);
+    const t = Math.min(1, impact.accretionDisk.age / 20);
+    const s = 1 - t * 0.72;
+    impact.accretionDisk.group.scale.setScalar(s);
+    impact.accretionDisk.material.opacity = Math.max(0, 0.32 * (1 - t));
+  }
+}
+
+function detonate() {
+  const target = verdant.group.position.clone();
+  impact.phase = 'exploded';
+  impact.explodeTime = elapsed;
+  aethon.group.visible = false;
+  verdant.group.visible = false;
+  if (aethon.moonSystem) aethon.moonSystem.visible = false;
+  if (verdant.moonSystem) verdant.moonSystem.visible = false;
+
+  statusEl.textContent = 'Impact — both worlds destroyed';
+  statusEl.className = 'status impact';
+
+  const COUNT = 280;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const velocities = new Float32Array(COUNT * 3);
+  const palette = [new THREE.Color(0xfff0b0), new THREE.Color(0xff9a43), new THREE.Color(0xff4318), new THREE.Color(0xb8d8ff)];
+
+  for (let i = 0; i < COUNT; i++) {
+    positions[i * 3] = target.x;
+    positions[i * 3 + 1] = target.y;
+    positions[i * 3 + 2] = target.z;
+
+    const dir = new THREE.Vector3(
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1
+    ).normalize();
+    const speed = 1.2 + Math.pow(Math.random(), 2) * 7.5;
+    velocities[i * 3] = dir.x * speed;
+    velocities[i * 3 + 1] = dir.y * speed;
+    velocities[i * 3 + 2] = dir.z * speed;
+
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    const warm = 0.65 + Math.random() * 0.35;
+    colors[i * 3] = c.r * warm;
+    colors[i * 3 + 1] = c.g * warm;
+    colors[i * 3 + 2] = c.b * warm;
+  }
+
+  const debrisGeo = new THREE.BufferGeometry();
+  debrisGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  debrisGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const debrisMat = new THREE.PointsMaterial({
+    size: 0.12, vertexColors: true, transparent: true, opacity: 1,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+  });
+  const debris = new THREE.Points(debrisGeo, debrisMat);
+  debris.frustumCulled = false;
+  scene.add(debris);
+  impact.debris = { points: debris, positions, velocities, count: COUNT };
+
+  const shock = new THREE.Mesh(
+    new THREE.RingGeometry(0.5, 0.58, 80),
+    new THREE.MeshBasicMaterial({
+      color: 0xff9a55, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    })
+  );
+  shock.position.copy(target);
+  shock.position.y = 0.025;
+  shock.rotation.x = -Math.PI / 2;
+  scene.add(shock);
+  impact.shock = shock;
+
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map, color: 0xffc27a, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  flash.position.copy(target);
+  flash.scale.set(4.5, 4.5, 1);
+  scene.add(flash);
+  impact.flash = flash;
+
+  const light = new THREE.PointLight(0xff9a55, 40, 0, 0);
+  light.position.copy(target);
+  scene.add(light);
+  impact.light = light;
+
+  const remnantGeo = new THREE.IcosahedronGeometry(0.78, 3);
+  const rp = remnantGeo.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(rp, i);
+    const n = 1 + 0.055 * Math.sin(v.x * 8.1 + v.y * 5.7) + 0.04 * Math.cos(v.z * 9.3);
+    v.multiplyScalar(n);
+    rp.setXYZ(i, v.x, v.y, v.z);
+  }
+  remnantGeo.computeVertexNormals();
+
+  const remnant = new THREE.Mesh(
+    remnantGeo,
+    new THREE.MeshStandardMaterial({
+      color: 0x8a4329, emissive: 0xff7a2c,
+      emissiveIntensity: 2.8, roughness: 0.9, metalness: 0.02, flatShading: true
+    })
+  );
+  remnant.position.copy(target);
+  remnant.scale.setScalar(0.05);
+
+  const crackShell = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.815, 3),
+    new THREE.MeshBasicMaterial({
+      color: 0xffa04a, wireframe: true, transparent: true, opacity: 0.28,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  remnant.add(crackShell);
+  scene.add(remnant);
+  impact.remnant = remnant;
+
+  spawnFragments(target, [0x5b544c, 0x7a6d60, 0x8d806f, 0x3a4f5d, 0x4a6b70, 0x7f958b, 0xb7b9a7, 0x9a5a37], 130, 1.0);
+  spawnVaporCloud(target, 0xbfe0ff, 16, 1.1, 0.28);
+  triggerImpactFlash(0.92);
+}
+
+impactBtn.addEventListener('click', () => {
+  if (impact.phase === 'idle') beginImpact();
+  else location.reload();
+});
+
+/* ---------- Post-impact orbital dynamics ---------- */
+function orbitPosition(b, angle, out) {
+  const e = b.ecc;
+  const r = b.orbitA * (1 - e * e) / (1 + e * Math.cos(angle));
+  out.set(
+    Math.cos(angle) * r,
+    Math.sin(angle) * r * Math.sin(b.inc),
+    Math.sin(angle) * r * Math.cos(b.inc)
+  );
+  return out;
+}
+
+const orbitalScratch = new THREE.Vector3();
+const trailScratch = new THREE.Vector3();
+
+const aftermathParams = {
+  II:  { e: 0.08, inc: 0.10, a: 0.05,  speed: 1.03 },
+  IV:  { e: 0.23, inc: 0.18, a: 0.12,  speed: 1.08 },
+  V:  { e: 0.04, inc: 0.02, a: -0.03, speed: 0.99 },
+  VI:  { e: 0.06, inc: 0.05, a: 0.05,  speed: 1.01 },
+  VII:  { e: 0.09, inc: 0.08, a: 0.08,  speed: 0.98 },
+  VIII:  { e: 0.15, inc: 0.12, a: 0.20,  speed: 0.96 },
+  IX:  { e: 0.05, inc: 0.04, a: 0.03,  speed: 0.99 },
+  X:  { e: 0.11, inc: 0.09, a: 0.07,  speed: 1.03 },
+  XI:  { e: 0.035,inc: 0.03, a: -0.02, speed: 0.99 },
+  XII:  { e: 0.08, inc: 0.06, a: 0.10,  speed: 0.97 }
+};
+
+function beginAftermath() {
+  impact.aftermath = true;
+  impact.aftermathStart = elapsed;
+  orbitMat.opacity = 0.05;
+
+  for (const b of bodies) {
+    const p = aftermathParams[b.cfg.name];
+    if (p) b.aftermath = { ...p, start: elapsed };
+  }
+
+  statusEl.textContent = 'Gravitational aftermath — orbits destabilized';
+  statusEl.className = 'status alert';
+}
+
+/* ---------- Second collision: Planet e strikes Planet f ---------- */
+const kharis = bodies.find(b => b.cfg.name === 'IV');
+const jovus = bodies.find(b => b.cfg.name === 'V');
+
+function beginSecondImpact() {
+  if (impact.secondPhase !== 'idle' || !kharis || !jovus || !kharis.group.visible) return;
+
+  impact.secondPhase = 'approach';
+  impact.secondStart = elapsed;
+  kharis.frozen = true;
+  jovus.frozen = true;
+  kharis.trail.line.visible = false;
+
+  const start = kharis.group.position.clone();
+  const target = jovus.group.position.clone();
+  const mid = start.clone().lerp(target, 0.5);
+  mid.y = 0.9 + start.distanceTo(target) * 0.12;
+  impact.secondCurve = new THREE.QuadraticBezierCurve3(start, mid, target);
+
+  statusEl.textContent = 'Gautalus IV captured — impact with V imminent';
+  statusEl.className = 'status alert';
+}
+
+function spawnDebrisField() {
+  const COUNT = 1400;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const palette = [
+    new THREE.Color(0xffd7a0),
+    new THREE.Color(0xff934c),
+    new THREE.Color(0xd6e8ff),
+    new THREE.Color(0x9fb8d8),
+    new THREE.Color(0xff5a22)
+  ];
+
+  for (let i = 0; i < COUNT; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 2.05 + Math.pow(Math.random(), 0.72) * 2.35;
+    const thickness = (Math.random() - 0.5) * (0.62 - (radius - 2.05) * 0.08);
+
+    positions[i * 3] = Math.cos(angle) * radius;
+    positions[i * 3 + 1] = thickness;
+    positions[i * 3 + 2] = Math.sin(angle) * radius;
+
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    const brightness = 0.55 + Math.random() * 0.45;
+    colors[i * 3] = c.r * brightness;
+    colors[i * 3 + 1] = c.g * brightness;
+    colors[i * 3 + 2] = c.b * brightness;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.085,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    sizeAttenuation: true
+  });
+
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+
+  const group = new THREE.Group();
+  group.position.copy(jovus.group.position);
+  group.add(points);
+  scene.add(group);
+
+  impact.field = { group, points };
+}
+
+function secondDetonate() {
+  impact.secondPhase = 'exploded';
+  kharis.group.visible = false;
+  if (kharis.moonSystem) kharis.moonSystem.visible = false;
+  jovus.frozen = false;
+
+  const point = jovus.group.position.clone();
+  point.y += 1.18;
+  statusEl.textContent = 'Gautalus IV struck V — gas giant survives';
+  statusEl.className = 'status impact';
+
+  const COUNT = 190;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const velocities = new Float32Array(COUNT * 3);
+  const palette = [new THREE.Color(0xffd7a0), new THREE.Color(0xff8438), new THREE.Color(0xff3a14), new THREE.Color(0xaee2ff)];
+
+  for (let i = 0; i < COUNT; i++) {
+    positions[i * 3] = point.x;
+    positions[i * 3 + 1] = point.y;
+    positions[i * 3 + 2] = point.z;
+
+    const dir = new THREE.Vector3(
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1
+    ).normalize();
+    const speed = 0.8 + Math.pow(Math.random(), 2) * 6.2;
+    velocities[i * 3] = dir.x * speed;
+    velocities[i * 3 + 1] = dir.y * speed;
+    velocities[i * 3 + 2] = dir.z * speed;
+
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const burst = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 0.1, vertexColors: true, transparent: true, opacity: 1,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  burst.frustumCulled = false;
+  scene.add(burst);
+  impact.secondBurst = { points: burst, positions, velocities, count: COUNT };
+
+  const shock = new THREE.Mesh(
+    new THREE.RingGeometry(0.45, 0.52, 72),
+    new THREE.MeshBasicMaterial({
+      color: 0xffa05a, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    })
+  );
+  shock.position.copy(point);
+  shock.rotation.x = -Math.PI / 2;
+  scene.add(shock);
+  impact.secondShock = shock;
+
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map, color: 0xffb066, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  flash.position.copy(point);
+  flash.scale.set(3.6, 3.6, 1);
+  scene.add(flash);
+  impact.secondFlash = flash;
+
+  const light = new THREE.PointLight(0xff9450, 28, 0, 0);
+  light.position.copy(point);
+  scene.add(light);
+  impact.secondLight = light;
+
+  spawnFragments(point, [0x76422e, 0x92543a, 0x53342a, 0xb4835f, 0x6b5f55, 0xc46b3d], 90, 0.92);
+  spawnVaporCloud(point, 0xffb070, 22, 1.2, 0.36);
+  spawnGasGiantScar(point);
+  triggerImpactFlash(0.86);
+  spawnDebrisField();
+}
+
+/* ---------- Third collision: Planet j strikes Planet k ---------- */
+const caelum = bodies.find(b => b.cfg.name === 'IX');
+const ferro = bodies.find(b => b.cfg.name === 'X');
+
+function beginThirdImpact() {
+  if (impact.thirdPhase !== 'idle' || !caelum || !ferro || !caelum.group.visible) return;
+
+  impact.thirdPhase = 'approach';
+  impact.thirdStart = elapsed;
+  caelum.frozen = true;
+  ferro.frozen = true;
+  caelum.trail.line.visible = false;
+  ferro.trail.line.visible = false;
+
+  const start = caelum.group.position.clone();
+  const target = ferro.group.position.clone();
+  const mid = start.clone().lerp(target, 0.5);
+  mid.y = 1.0 + start.distanceTo(target) * 0.12;
+  impact.thirdCurve = new THREE.QuadraticBezierCurve3(start, mid, target);
+
+  impact.cameraStartPos = camera.position.clone();
+  impact.cameraStartTarget = controls.target.clone();
+  impact.cameraEndTarget = target.clone();
+  impact.cameraEndPos = target.clone().normalize().multiplyScalar(target.length() + 7.2);
+  impact.cameraEndPos.y += 3.6;
+
+  controls.enabled = false;
+  statusEl.textContent = 'Gautalus IXand k on collision course — camera lock';
+  statusEl.className = 'status alert';
+}
+
+function createRemnantMaps() {
+  const w = 1024;
+  const h = 512;
+  const colorCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  colorCanvas.width = bumpCanvas.width = w;
+  colorCanvas.height = bumpCanvas.height = h;
+  const cctx = colorCanvas.getContext('2d');
+  const bctx = bumpCanvas.getContext('2d');
+  const cimg = cctx.createImageData(w, h);
+  const bimg = bctx.createImageData(w, h);
+
+  for (let y = 0; y < h; y++) {
+    const v = y / (h - 1);
+    for (let x = 0; x < w; x++) {
+      const u = x / (w - 1);
+      const n =
+        0.50 +
+        0.22 * Math.sin(u * 37.0 + Math.sin(v * 19.0) * 3.0) +
+        0.14 * Math.sin(v * 53.0 + Math.sin(u * 27.0) * 2.0) +
+        0.09 * Math.sin((u + v) * 91.0) +
+        0.05 * Math.sin((u - v) * 143.0);
+
+      const ridge = Math.abs(Math.sin(u * 41.0 + v * 13.0 + Math.sin(v * 31.0) * 4.0));
+      const crack = ridge < 0.026;
+      const micro = Math.sin(u * 311.0 + v * 173.0) * 0.5 + 0.5;
+
+      let r = 38 + 54 * n + 9 * micro;
+      let g = 33 + 38 * n + 6 * micro;
+      let b = 31 + 30 * n + 4 * micro;
+      if (crack) {
+        r += 85;
+        g += 23;
+        b += 5;
+      }
+
+      const idx = (y * w + x) * 4;
+      cimg.data[idx] = r;
+      cimg.data[idx + 1] = g;
+      cimg.data[idx + 2] = b;
+      cimg.data[idx + 3] = 255;
+
+      const bump = 105 + 120 * n + (crack ? -45 : 0);
+      bimg.data[idx] = bump;
+      bimg.data[idx + 1] = bump;
+      bimg.data[idx + 2] = bump;
+      bimg.data[idx + 3] = 255;
+    }
+  }
+
+  cctx.putImageData(cimg, 0, 0);
+  bctx.putImageData(bimg, 0, 0);
+
+  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.colorSpace = THREE.NoColorSpace;
+
+  return { colorMap, bumpMap };
+}
+
+function thirdDetonate() {
+  impact.thirdPhase = 'exploded';
+  caelum.group.visible = false;
+  ferro.group.visible = false;
+  if (caelum.moonSystem) caelum.moonSystem.visible = false;
+  if (ferro.moonSystem) ferro.moonSystem.visible = false;
+
+  const point = ferro.group.position.clone();
+  statusEl.textContent = 'Gautalus IXand k destroyed — remnant forming';
+  statusEl.className = 'status impact';
+
+  const COUNT = 220;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const velocities = new Float32Array(COUNT * 3);
+  const palette = [new THREE.Color(0xfff2c0), new THREE.Color(0xffab61), new THREE.Color(0xff541d), new THREE.Color(0xbfe4ff)];
+
+  for (let i = 0; i < COUNT; i++) {
+    positions[i * 3] = point.x;
+    positions[i * 3 + 1] = point.y;
+    positions[i * 3 + 2] = point.z;
+
+    const dir = new THREE.Vector3(
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1,
+      Math.random() * 2 - 1
+    ).normalize();
+    const speed = 1.0 + Math.pow(Math.random(), 2) * 6.8;
+    velocities[i * 3] = dir.x * speed;
+    velocities[i * 3 + 1] = dir.y * speed;
+    velocities[i * 3 + 2] = dir.z * speed;
+
+    const c = palette[Math.floor(Math.random() * palette.length)];
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const burst = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 0.11, vertexColors: true, transparent: true, opacity: 1,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  burst.frustumCulled = false;
+  scene.add(burst);
+  impact.thirdBurst = { points: burst, positions, velocities, count: COUNT };
+
+  const shock = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.63, 80),
+    new THREE.MeshBasicMaterial({
+      color: 0xffa56a, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false
+    })
+  );
+  shock.position.copy(point);
+  shock.rotation.x = -Math.PI / 2;
+  scene.add(shock);
+  impact.thirdShock = shock;
+
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map, color: 0xffc98c, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  flash.position.copy(point);
+  flash.scale.set(4.2, 4.2, 1);
+  scene.add(flash);
+  impact.thirdFlash = flash;
+
+  const light = new THREE.PointLight(0xffa05a, 34, 0, 0);
+  light.position.copy(point);
+  scene.add(light);
+  impact.thirdLight = light;
+
+  const remnantMaps = createRemnantMaps();
+  const remnantGeo = new THREE.SphereGeometry(0.86, 64, 64);
+  const rp = remnantGeo.attributes.position;
+  for (let i = 0; i < rp.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(rp, i);
+    const n = 1 + 0.022 * Math.sin(v.x * 9.1 + v.z * 6.3) + 0.016 * Math.cos(v.y * 11.7);
+    v.multiplyScalar(n);
+    rp.setXYZ(i, v.x, v.y, v.z);
+  }
+  remnantGeo.computeVertexNormals();
+
+  const remnant = new THREE.Mesh(
+    remnantGeo,
+    new THREE.MeshStandardMaterial({
+      map: remnantMaps.colorMap,
+      bumpMap: remnantMaps.bumpMap,
+      bumpScale: 0.035,
+      color: 0xd8b8a2,
+      emissive: 0xff8a34,
+      emissiveIntensity: 2.7,
+      roughness: 0.88,
+      metalness: 0.02
+    })
+  );
+  remnant.position.copy(point);
+  remnant.scale.setScalar(0.06);
+
+  const crackShell = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.89, 4),
+    new THREE.MeshBasicMaterial({
+      color: 0xffb05e, wireframe: true, transparent: true, opacity: 0.30,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    })
+  );
+  remnant.add(crackShell);
+  scene.add(remnant);
+  impact.thirdRemnant = remnant;
+
+  impact.remnantAngle = Math.atan2(point.z, point.x);
+  impact.remnantRadius = Math.hypot(point.x, point.z);
+
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: sunGlow.material.map, color: 0xff6a22, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  glow.position.copy(point);
+  glow.scale.set(2.4, 2.4, 1);
+  scene.add(glow);
+  impact.remnantGlow = glow;
+
+  spawnFragments(point, [0x7896ad, 0xaec5d6, 0x557089, 0x929b9e, 0x6b6861, 0xb08d6d, 0xc58b5d], 115, 1.0);
+  spawnVaporCloud(point, 0xffc18a, 20, 1.15, 0.32);
+  spawnAccretionDisk(point);
+  triggerImpactFlash(0.95);
+}
+
+function beginSurfaceInspection() {
+  if (impact.inspect || !impact.thirdRemnant) return;
+  impact.inspect = true;
+  impact.inspectStart = elapsed;
+  controls.enabled = false;
+
+  const pos = impact.thirdRemnant.position;
+  impact.inspectStartAngle = Math.atan2(camera.position.z - pos.z, camera.position.x - pos.x);
+
+  surfacePanel.classList.add('active');
+  statusEl.textContent = 'Surface inspection — Gautalus IX+X';
+  statusEl.className = 'status';
+  epochEl.textContent = 'Day 365 / 365 · surface scan';
+}
+
+/* ---------- Planetary dossiers ---------- */
+const lore = {
+  I: {
+    kind: 'Iron terrestrial · 0.33 R⊕',
+    text: `A cratered iron world locked in a 3:2 spin–orbit resonance. Its thin sodium exosphere is stripped from the dayside by the stellar wind, and the surface shows no sign of recent volcanism. The moon Gautalus Ia is probably a captured fragment from a massive early impact.`
+  },
+  II: {
+    kind: 'Greenhouse terrestrial · 0.52 R⊕',
+    text: `A runaway-greenhouse world beneath permanent sulfuric haze. Surface pressure is crushing, and radar maps show recent volcanic resurfacing across most of the crust. Its moon, Gautalus IIa, orbits inside the outer cloud deck and is slowly spiraling inward.`
+  },
+  III: {
+    kind: 'Temperate ocean world · 0.68 R⊕',
+    text: `The most Earth-like world in the system, with shallow seas, active plate boundaries, and a breathable oxygen atmosphere. Two moons stabilize its axial tilt, while Gautalus IIIa leaves a faint sodium tail from active venting. Its biosphere is concentrated in the temperate coastal belts.`
+  },
+  IV: {
+    kind: 'Cold desert world · 0.45 R⊕',
+    text: `A dry world of iron-oxide dust and buried glacial ice. Ancient river valleys end at a northern basin that may once have held a sea, and seasonal dust storms can wrap the planet in a global haze. Its two small moons, Gautalus IVa and IVb, are captured asteroids with chaotic rotation.`
+  },
+  V: {
+    kind: 'Gas giant · 1.42 R⊕',
+    text: `A banded gas giant with ammonia clouds and an unusually strong magnetic field. Its three large moons are strikingly different: Gautalus Va is volcanically active, Vb hides an ocean beneath an ice shell, and Vc is an ancient cratered world. Tidal heating keeps Va erupting sulfur compounds into a faint orbital torus.`
+  },
+  VI: {
+    kind: 'Ringed gas giant · 1.15 R⊕',
+    text: `A ringed giant with bright ice rings and two shepherd moons. The rings are young and contain a thin dust lane that brightens near equinox. Gautalus VIa and VIb clear the major gaps and exchange material along their orbits, leaving a faint spiral structure in the outer ring.`
+  },
+  VII: {
+    kind: 'Ice giant · 0.88 R⊕',
+    text: `An ice giant tipped nearly on its side, most likely by an ancient giant impact. Methane haze gives it a pale cyan color, and its moon Gautalus VIIa may have been captured from the outer belt. Seasonal storms can last for decades as the planet rolls through its extreme seasons.`
+  },
+  VIII: {
+    kind: 'Ice giant · 0.84 R⊕',
+    text: `A deep-blue ice giant with supersonic methane winds and a faint auroral oval. Its interior is thought to be a hot, dense fluid of water, ammonia, and methane. Gautalus VIIIa and VIIIb are small icy moons with grooved surfaces and bright fracture systems.`
+  },
+  IX: {
+    kind: 'Super-Earth · 0.92 R⊕',
+    text: `A cold super-Earth with a global ocean hidden beneath a methane-ice shell. Long tectonic cracks cross the surface, and cryovolcanic vents periodically expose darker ocean material. Its moons, Gautalus IXa and IXb, are low-density bodies that may be remnants of a disrupted ring.`
+  },
+  X: {
+    kind: 'Metal-rich terrestrial · 0.56 R⊕',
+    text: `A metal-rich world with an exposed iron basin and strong magnetic anomalies. The crust is thin and scarred by ancient impacts, and dust storms carry conductive particles high into the atmosphere. Its moon, Gautalus Xa, orbits close enough to raise measurable tidal flexing.`
+  },
+  XI: {
+    kind: 'Gas giant · 1.28 R⊕',
+    text: `A green-tinted gas giant whose clouds are laced with ammonium and chlorine compounds. Persistent storm ovals drift through a fast equatorial jet, and the upper atmosphere shows strong seasonal color changes. Its three moons, Gautalus XIa–XIc, form a resonant chain that keeps their orbits remarkably stable.`
+  },
+  XII: {
+    kind: 'Ice giant · 0.78 R⊕',
+    text: `A dark ice giant with a methane-rich atmosphere and faint polar auroras. Its interior may contain a layer of ionic water and carbon, and its weather is driven by powerful internal heat. Gautalus XIIa and XIIb are small, dark moons with heavily cratered surfaces.`
+  },
+  XIII: {
+    kind: 'Temperate ocean world · 0.72 R⊕',
+    text: `A temperate world with shallow seas and a thin but breathable atmosphere. Most of the northern hemisphere is ocean, while the south is a dry supercontinent cut by deep canyon systems. Gautalus XIIIa is bright and icy, while XIIIb is a darker captured body in a higher orbit.`
+  },
+  XIV: {
+    kind: 'Ringed gas giant · 1.55 R⊕',
+    text: `A large gas giant with pale pink ammonia clouds and a broad ring system. The rings are made of water ice and fine dust, and the planet emits more heat than it receives from the star. Gautalus XIVa, XIVb, and XIVc are a mix of icy and rocky moons, with XIVa showing signs of subsurface brine.`
+  },
+  XV: {
+    kind: 'Ice giant · 1.02 R⊕',
+    text: `A teal ice giant with a thick methane haze and a surprisingly warm upper atmosphere. Its moon Gautalus XVa shows active cryovolcanoes that replenish a faint ring of ice grains. The planet’s magnetic axis is sharply tilted relative to its rotation.`
+  },
+  XVI: {
+    kind: 'Dark ice world · 0.82 R⊕',
+    text: `A violet ice world at the edge of the outer belt, with a thin nitrogen atmosphere and seasonal frost. Its surface is a mix of methane ice and dark organic deposits left by ancient sublimation. Gautalus XVIa and XVIb are small, tidally locked moons with unusually low albedos.`
+  }
+};
+
+const dossierName = document.getElementById('dossierName');
+const dossierKind = document.getElementById('dossierKind');
+const dossierText = document.getElementById('dossierText');
+const dossierMoons = document.getElementById('dossierMoons');
+
+function showDossier(name) {
+  const d = lore[name];
+  if (!d) return;
+  dossierName.textContent = 'Gautalus ' + name;
+  dossierKind.textContent = d.kind;
+  dossierText.textContent = d.text;
+  const ms = (moonData[name] || []).map(m => m.name);
+  dossierMoons.textContent = ms.length ? 'Moons: ' + ms.join(' · ') : 'Moons: none';
+}
+
+const dossierRay = new THREE.Raycaster();
+const dossierPointer = new THREE.Vector2();
+let pointerDownX = 0;
+let pointerDownY = 0;
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  pointerDownX = e.clientX;
+  pointerDownY = e.clientY;
+});
+
+renderer.domElement.addEventListener('pointerup', e => {
+  if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 6) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+  dossierPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  dossierPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  dossierRay.setFromCamera(dossierPointer, camera);
+
+  const visible = bodies.filter(b => b.group.visible);
+  const hits = dossierRay.intersectObjects(visible.map(b => b.mesh), false);
+  if (hits.length) showDossier(hits[0].object.userData.bodyName);
+});
+
+/* ---------- Lore archive modal ---------- */
+const loreBtn = document.getElementById('loreBtn');
+const loreModal = document.getElementById('loreModal');
+const loreClose = document.getElementById('loreClose');
+const loreSearch = document.getElementById('loreSearch');
+const loreNoResults = document.getElementById('loreNoResults');
+
+function filterLore() {
+  const q = loreSearch.value.trim().toLowerCase();
+  const sections = loreModal.querySelectorAll('.lore-section');
+  let anyVisible = false;
+
+  for (const section of sections) {
+    if (section.classList.contains('faction-section')) {
+      let cardMatch = false;
+      const cards = section.querySelectorAll('.faction-card');
+      for (const card of cards) {
+        const match = !q || card.textContent.toLowerCase().includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) cardMatch = true;
+      }
+      const headingMatch = !q || section.querySelector('h2').textContent.toLowerCase().includes(q);
+      const show = cardMatch || headingMatch;
+      section.style.display = show ? '' : 'none';
+      anyVisible = anyVisible || show;
+    } else {
+      const show = !q || section.textContent.toLowerCase().includes(q);
+      section.style.display = show ? '' : 'none';
+      anyVisible = anyVisible || show;
+    }
+  }
+
+  loreNoResults.style.display = anyVisible ? 'none' : 'block';
+}
+
+loreSearch.addEventListener('input', filterLore);
+
+loreBtn.addEventListener('click', () => loreModal.classList.add('active'));
+loreClose.addEventListener('click', () => loreModal.classList.remove('active'));
+loreModal.addEventListener('click', e => {
+  if (e.target === loreModal) loreModal.classList.remove('active');
+});
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') loreModal.classList.remove('active');
+});
+
+/* ---------- Animation: 30fps ---------- */
+const frameInterval = 1000 / 30;
+let lastFrame = 0;
+let elapsed = 0;
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  if (now - lastFrame < frameInterval) return;
+  lastFrame = now - ((now - lastFrame) % frameInterval);
+
+  const slow = elapsed < impact.slowUntil ? 0.34 : 1;
+  const dt = paused ? 0 : (frameInterval / 1000) * slow;
+  elapsed += dt;
+
+  for (const b of bodies) {
+    if (b.frozen) continue;
+
+    if (b.aftermath) {
+      const t = Math.min(1, (elapsed - b.aftermath.start) / 12);
+      const k = t * t * (3 - 2 * t);
+      b.ecc = b.aftermath.e * k;
+      b.inc = b.aftermath.inc * k;
+      b.orbitA = b.cfg.orbit * (1 + b.aftermath.a * k);
+      b.speedFactor = 1 + (b.aftermath.speed - 1) * k;
+    }
+
+    b.angle += dt * b.cfg.speed * b.speedFactor;
+    orbitPosition(b, b.angle, orbitalScratch);
+    b.group.position.copy(orbitalScratch);
+    b.group.rotation.y += dt * b.cfg.spin;
+
+    if (b.moonSystem) {
+      b.moonSystem.position.copy(b.group.position);
+      for (const m of b.moons) {
+        m.angle += dt * m.speed;
+        m.mesh.position.set(
+          Math.cos(m.angle) * m.orbit,
+          Math.sin(m.angle) * m.orbit * m.inc,
+          Math.sin(m.angle) * m.orbit
+        );
+      }
+    }
+
+    const posAttr = b.trail.geometry.attributes.position;
+    for (let i = 0; i < TRAIL_SAMPLES; i++) {
+      const t = i / (TRAIL_SAMPLES - 1);
+      const a = b.angle - b.trail.span * (1 - t);
+      orbitPosition(b, a, trailScratch);
+      posAttr.setXYZ(i, trailScratch.x, trailScratch.y + 0.018, trailScratch.z);
+    }
+    posAttr.needsUpdate = true;
+  }
+
+  if (impact.phase === 'approach') {
+    const t = Math.min(1, (elapsed - impact.start) / 2.0);
+    const eased = t * t * (3 - 2 * t);
+    aethon.group.position.copy(impact.curve.getPoint(eased));
+    aethon.group.rotation.y += dt * 5.0;
+    aethon.group.rotation.z += dt * 0.8;
+    if (t >= 1) detonate();
+  }
+
+  if (impact.phase === 'exploded') {
+    const age = elapsed - impact.explodeTime;
+
+    if (!impact.aftermath && age > 2.5) beginAftermath();
+    if (impact.aftermath && impact.secondPhase === 'idle' && elapsed - impact.aftermathStart > 5) beginSecondImpact();
+    if (impact.secondPhase === 'exploded' && impact.thirdPhase === 'idle' && elapsed - impact.secondStart > 9) beginThirdImpact();
+    if (impact.aftermath && !impact.aftermathReported && elapsed - impact.aftermathStart > 8) {
+      impact.aftermathReported = true;
+      statusEl.textContent = 'Gautalus IV orbit destabilized — outer worlds drifting';
+    }
+    const d = impact.debris;
+    const attr = d.points.geometry.attributes.position;
+
+    for (let i = 0; i < d.count; i++) {
+      d.positions[i * 3] += d.velocities[i * 3] * dt;
+      d.positions[i * 3 + 1] += d.velocities[i * 3 + 1] * dt;
+      d.positions[i * 3 + 2] += d.velocities[i * 3 + 2] * dt;
+      d.velocities[i * 3] *= (1 - dt * 0.35);
+      d.velocities[i * 3 + 1] *= (1 - dt * 0.35);
+      d.velocities[i * 3 + 2] *= (1 - dt * 0.35);
+    }
+    attr.needsUpdate = true;
+    d.points.material.opacity = Math.max(0, 1 - age / 4.2);
+
+    const shockScale = 1 + age * 4.6;
+    impact.shock.scale.set(shockScale, shockScale, shockScale);
+    impact.shock.material.opacity = Math.max(0, 0.9 * (1 - age / 2.8));
+
+    const flashScale = 4.5 + age * 3.0;
+    impact.flash.scale.set(flashScale, flashScale, 1);
+    impact.flash.material.opacity = Math.max(0, 1 - age / 1.1);
+
+    impact.light.intensity = Math.max(0, 40 * Math.exp(-age * 5.0));
+
+    const grow = Math.min(1.15, 0.08 + age * 0.85);
+    impact.remnant.scale.setScalar(grow);
+    impact.remnant.material.emissiveIntensity = Math.max(0.18, 2.6 - age * 0.48);
+  }
+
+  if (impact.secondPhase === 'approach') {
+    const t = Math.min(1, (elapsed - impact.secondStart) / 1.8);
+    const eased = t * t * (3 - 2 * t);
+    kharis.group.position.copy(impact.secondCurve.getPoint(eased));
+    kharis.group.rotation.y += dt * 6.0;
+    if (t >= 1) secondDetonate();
+  }
+
+  if (impact.secondPhase === 'exploded') {
+    const age = elapsed - impact.secondStart - 1.8;
+    const b = impact.secondBurst;
+    const attr = b.points.geometry.attributes.position;
+    for (let i = 0; i < b.count; i++) {
+      b.positions[i * 3] += b.velocities[i * 3] * dt;
+      b.positions[i * 3 + 1] += b.velocities[i * 3 + 1] * dt;
+      b.positions[i * 3 + 2] += b.velocities[i * 3 + 2] * dt;
+      b.velocities[i * 3] *= (1 - dt * 0.4);
+      b.velocities[i * 3 + 1] *= (1 - dt * 0.4);
+      b.velocities[i * 3 + 2] *= (1 - dt * 0.4);
+    }
+    attr.needsUpdate = true;
+    b.points.material.opacity = Math.max(0, 1 - age / 3.5);
+
+    const ss = 1 + age * 3.8;
+    impact.secondShock.scale.set(ss, ss, ss);
+    impact.secondShock.material.opacity = Math.max(0, 0.85 * (1 - age / 2.2));
+
+    const fs = 3.6 + age * 2.2;
+    impact.secondFlash.scale.set(fs, fs, 1);
+    impact.secondFlash.material.opacity = Math.max(0, 1 - age / 0.9);
+    impact.secondLight.intensity = Math.max(0, 28 * Math.exp(-age * 5.5));
+  }
+
+  if (impact.field) {
+    impact.field.group.position.copy(jovus.group.position);
+    impact.field.points.rotation.y += dt * 0.075;
+    impact.field.points.rotation.x = Math.sin(elapsed * 0.12) * 0.025;
+    if (!impact.fieldNotified && impact.secondPhase === 'exploded' && elapsed - impact.secondStart > 5.5) {
+      impact.fieldNotified = true;
+      statusEl.textContent = 'Debris field expanding around Gautalus V';
+      statusEl.className = 'status';
+    }
+  }
+
+  if (!impact.replayReady && impact.thirdPhase === 'exploded' && elapsed - impact.thirdStart > 8) {
+    impact.replayReady = true;
+    impactBtn.disabled = false;
+    impactBtn.textContent = 'Replay Collision';
+  }
+
+  if (impact.thirdPhase === 'approach') {
+    const t = Math.min(1, (elapsed - impact.thirdStart) / 2.4);
+    const eased = t * t * (3 - 2 * t);
+    caelum.group.position.copy(impact.thirdCurve.getPoint(eased));
+    caelum.group.rotation.y += dt * 5.5;
+
+    camera.position.lerpVectors(impact.cameraStartPos, impact.cameraEndPos, eased);
+    controls.target.lerpVectors(impact.cameraStartTarget, impact.cameraEndTarget, eased);
+    camera.lookAt(controls.target);
+
+    if (t >= 1) thirdDetonate();
+  }
+
+  if (impact.thirdPhase === 'exploded') {
+    const age = elapsed - impact.thirdStart - 2.4;
+    const b = impact.thirdBurst;
+    const attr = b.points.geometry.attributes.position;
+    for (let i = 0; i < b.count; i++) {
+      b.positions[i * 3] += b.velocities[i * 3] * dt;
+      b.positions[i * 3 + 1] += b.velocities[i * 3 + 1] * dt;
+      b.positions[i * 3 + 2] += b.velocities[i * 3 + 2] * dt;
+      b.velocities[i * 3] *= (1 - dt * 0.35);
+      b.velocities[i * 3 + 1] *= (1 - dt * 0.35);
+      b.velocities[i * 3 + 2] *= (1 - dt * 0.35);
+    }
+    attr.needsUpdate = true;
+    b.points.material.opacity = Math.max(0, 1 - age / 4.5);
+
+    const ss = 1 + age * 4.2;
+    impact.thirdShock.scale.set(ss, ss, ss);
+    impact.thirdShock.material.opacity = Math.max(0, 0.9 * (1 - age / 2.6));
+
+    const fs = 4.2 + age * 2.6;
+    impact.thirdFlash.scale.set(fs, fs, 1);
+    impact.thirdFlash.material.opacity = Math.max(0, 1 - age / 1.0);
+    impact.thirdLight.intensity = Math.max(0, 34 * Math.exp(-age * 5.0));
+
+    const grow = Math.min(1.1, 0.06 + age * 0.8);
+    impact.thirdRemnant.scale.setScalar(grow);
+    impact.thirdRemnant.material.emissiveIntensity = Math.max(0.2, 2.4 - age * 0.42);
+
+    if (!impact.yearTracking && age > 3) {
+      impact.yearTracking = true;
+      impact.yearStart = elapsed;
+      controls.enabled = false;
+      impact.cameraOffset = new THREE.Vector3(4.6, 2.8, 6.2);
+      statusEl.textContent = 'Tracking remnant — one simulated year';
+      statusEl.className = 'status';
+    }
+
+    if (impact.yearTracking) {
+      const yt = Math.min(1, (elapsed - impact.yearStart) / 26);
+      const easedYear = yt * yt * (3 - 2 * yt);
+      const days = Math.round(yt * 365);
+      const theta = impact.remnantAngle + easedYear * Math.PI * 2;
+
+      impact.thirdRemnant.position.set(
+        Math.cos(theta) * impact.remnantRadius,
+        0,
+        Math.sin(theta) * impact.remnantRadius
+      );
+
+      const heat = Math.pow(1 - yt, 2);
+      impact.thirdRemnant.material.emissiveIntensity = 0.04 + 1.9 * heat;
+      impact.thirdRemnant.material.emissive.setRGB(1.0, 0.24 + 0.45 * heat, 0.06 + 0.10 * heat);
+      impact.thirdRemnant.material.color.setRGB(1, 1, 1);
+
+      impact.remnantGlow.position.copy(impact.thirdRemnant.position);
+      impact.remnantGlow.material.opacity = Math.max(0, 0.85 * heat);
+      impact.remnantGlow.scale.setScalar(2.4 - 1.2 * yt);
+
+      camera.position.copy(impact.thirdRemnant.position).add(impact.cameraOffset);
+      controls.target.copy(impact.thirdRemnant.position);
+      camera.lookAt(controls.target);
+
+      let phase;
+      if (yt < 0.08) phase = 'molten';
+      else if (yt < 0.30) phase = 'crust forming';
+      else if (yt < 0.62) phase = 'ocean of magma';
+      else if (yt < 0.88) phase = 'surface solidifying';
+      else phase = 'stable new world';
+
+      epochEl.textContent = 'Day ' + String(days).padStart(3, '0') + ' / 365 · ' + phase;
+
+      if (yt >= 1 && !impact.yearDone) {
+        impact.yearDone = true;
+        controls.enabled = true;
+        statusEl.textContent = 'Year one complete — remnant stabilized';
+        epochEl.textContent = 'Day 365 / 365 · stable new world';
+        impact.inspectAt = elapsed + 2.4;
+      }
+    }
+
+    if (impact.inspectAt && !impact.inspect && elapsed > impact.inspectAt) beginSurfaceInspection();
+
+    if (impact.inspect) {
+      const it = elapsed - impact.inspectStart;
+      const ang = impact.inspectStartAngle + it * 0.22;
+      const pos = impact.thirdRemnant.position;
+      camera.position.set(
+        pos.x + Math.cos(ang) * 2.8,
+        pos.y + 1.35,
+        pos.z + Math.sin(ang) * 2.8
+      );
+      controls.target.copy(pos);
+      camera.lookAt(pos);
+      impact.thirdRemnant.rotation.y += dt * 0.14;
+    }
+
+    if (age > 7 && !impact.yearTracking && !controls.enabled) controls.enabled = true;
+  }
+
+  updateFragments(dt);
+  updateImpactEffects(dt);
+  updateImpactTimeline();
+
+  for (const belt of belts) belt.rotation.y += dt * belt.userData.speed;
+
+  sunMesh.rotation.y += dt * 0.025;
+  sunGlow.material.opacity = 0.92 + Math.sin(elapsed * 1.2) * 0.06;
+
+  controls.update();
+
+  let shakeOffset = null;
+  if (elapsed < impact.shakeUntil) {
+    const amp = impact.shakeMag * Math.max(0, (impact.shakeUntil - elapsed) / 0.55);
+    shakeOffset = new THREE.Vector3(
+      (Math.random() - 0.5) * amp,
+      (Math.random() - 0.5) * amp,
+      (Math.random() - 0.5) * amp
+    );
+    camera.position.add(shakeOffset);
+  }
+
+  if (impact.fovUntil && elapsed < impact.fovUntil) {
+    const k = (impact.fovUntil - elapsed) / 0.55;
+    camera.fov = impact.baseFov - 2.4 * k;
+    camera.updateProjectionMatrix();
+  } else if (camera.fov !== impact.baseFov) {
+    camera.fov = impact.baseFov;
+    camera.updateProjectionMatrix();
+  }
+
+  composer.render();
+  if (shakeOffset) camera.position.sub(shakeOffset);
+}
+requestAnimationFrame(animate);
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    composer.setSize(window.innerWidth, window.innerHeight);
+    bloomPass.setSize(window.innerWidth, window.innerHeight);
+  }, 120);
+});
+</script>
+</body>
+</html>
